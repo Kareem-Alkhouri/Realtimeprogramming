@@ -1,0 +1,16 @@
+SENSOR:
+	TRIG -> 13
+	ECHO -> 12
+	
+MOTOR:
+	VÄNSTER:
+		PWM -> 3
+		DIR1 -> 4
+		DIR2 -> 5
+	HÖGER:
+		PWM -> 11
+		DIR1 -> 8
+		DIR2 -> 7
+	
+IR:
+	    -> 2
