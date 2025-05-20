@@ -6,7 +6,7 @@ static QueueHandle_t task1_queue;
 static QueueHandle_t task2_queue;
 
 void task1() {
-  const int PIN = 3;
+  const int PIN = 11;
 
   for (;;) {
     int queued_styrka;
