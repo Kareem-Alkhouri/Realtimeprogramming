@@ -8,7 +8,7 @@ int SHARED_LED = -1;
 int SHARED_STYRKA = -1;
 
 void task1() {
-  const int PIN = 3;
+  const int PIN = 11;
 
   for(;;){
     if(xSemaphoreTake(xMutex, portMAX_DELAY) == pdTRUE){
