@@ -1,0 +1,150 @@
+#include <Arduino_FreeRTOS.h>
+#include <IRremote.hpp>
+
+volatile int motorSpeed = 255;  // Standard: maxhastighet
+
+
+// --- Motorer ---
+const int VANSTER_MOTOR_PIN = 3;
+const int VANSTER_STYR1 = 4;
+const int VANSTER_STYR2 = 5;
+
+const int HOGER_MOTOR_PIN = 11;
+const int HOGER_STYR1 = 7;
+const int HOGER_STYR2 = 8;
+
+// --- IR-mottagare ---
+const int IR_PIN = 2;
+
+// --- Ultraljudssensor ---
+const int trigPin = 10;
+const int echoPin = 9;
+volatile int measuredDistance = 0;
+
+// === IR-TASK ===
+void irTask(void* pvParameters) {
+  for (;;) {
+    if (IrReceiver.decode()) {
+      IRRawDataType received = IrReceiver.decodedIRData.decodedRawData;
+      if (received != 0) {
+        switch (received) {
+      case 0xBB44FF00: // A = Låg hastighet
+        motorSpeed = 100;
+        Serial.println(F("A - Låg hastighet"));
+      break;
+
+      case 0xBF40FF00: // B = Medel hastighet
+        motorSpeed = 180;
+        Serial.println(F("B - Medel hastighet"));
+      break;
+
+      case 0xBC43FF00: // C = Hög hastighet
+        motorSpeed = 255;
+        Serial.println(F("C - Hög hastighet"));
+      break;
+
+      case 0xE619FF00: // UPP
+        Serial.println(F("UPP"));
+        digitalWrite(VANSTER_STYR1, HIGH);
+        digitalWrite(VANSTER_STYR2, LOW);
+        digitalWrite(HOGER_STYR1, HIGH);
+        digitalWrite(HOGER_STYR2, LOW);
+        analogWrite(VANSTER_MOTOR_PIN, motorSpeed);
+        analogWrite(HOGER_MOTOR_PIN, motorSpeed);
+      break;
+
+      case 0xE31CFF00: // NER
+        Serial.println(F("NER"));
+        digitalWrite(VANSTER_STYR1, LOW);
+        digitalWrite(VANSTER_STYR2, HIGH);
+        digitalWrite(HOGER_STYR1, LOW);
+        digitalWrite(HOGER_STYR2, HIGH);
+        analogWrite(VANSTER_MOTOR_PIN, motorSpeed);
+        analogWrite(HOGER_MOTOR_PIN, motorSpeed);
+      break;
+
+      case 0xF30CFF00: // VÄNSTER
+        Serial.println(F("VÄNSTER"));
+        digitalWrite(HOGER_STYR1, HIGH);
+        digitalWrite(HOGER_STYR2, LOW);
+        analogWrite(VANSTER_MOTOR_PIN, 0);
+        analogWrite(HOGER_MOTOR_PIN, motorSpeed);
+      break;
+
+      case 0xA15EFF00: // HÖGER
+        Serial.println(F("HÖGER"));
+        digitalWrite(VANSTER_STYR1, HIGH);
+        digitalWrite(VANSTER_STYR2, LOW);
+        analogWrite(VANSTER_MOTOR_PIN, motorSpeed);
+        analogWrite(HOGER_MOTOR_PIN, 0);
+      break;
+
+      case 0xE718FF00: // MITTEN
+        Serial.println(F("MITTEN"));
+        analogWrite(VANSTER_MOTOR_PIN, 0);
+        analogWrite(HOGER_MOTOR_PIN, 0);
+      break;
+
+      case 0xB946FF00:
+        Serial.println(F("POWER"));
+      break;
+    }
+
+}
+     IrReceiver.resume();
+    }
+    
+  }
+}
+
+// === ULTRALJUDS-TASK ===
+void ultrasonicTask(void* pvParameters) {
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
+  for (;;) {
+    digitalWrite(trigPin, LOW);
+    delayMicroseconds(2);
+    digitalWrite(trigPin, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(trigPin, LOW);
+
+    long duration = pulseIn(echoPin, HIGH, 30000); // timeout 30 ms
+    int distance = duration * 0.034 / 2;
+    measuredDistance = distance;
+
+    Serial.print(F("Avstånd: "));
+    Serial.print(distance);
+    Serial.println(F(" cm"));
+
+     // NÖDSTOPP om för nära hinder
+    if (distance > 0 && distance < 10) {
+      Serial.println(F("För nära! Motorer stoppas."));
+      analogWrite(VANSTER_MOTOR_PIN, 0);
+      analogWrite(HOGER_MOTOR_PIN, 0);
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(50)); // Vänta 1 sekund
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  IrReceiver.begin(IR_PIN);
+
+  // Motorpinnar
+  pinMode(VANSTER_MOTOR_PIN, OUTPUT);
+  pinMode(VANSTER_STYR1, OUTPUT);
+  pinMode(VANSTER_STYR2, OUTPUT);
+  pinMode(HOGER_MOTOR_PIN, OUTPUT);
+  pinMode(HOGER_STYR1, OUTPUT);
+  pinMode(HOGER_STYR2, OUTPUT);
+
+  // Starta tasks
+  xTaskCreate(irTask, "irTask", 192, NULL, 1, NULL);
+  xTaskCreate(ultrasonicTask, "ultra", 192, NULL, 1, NULL);
+}
+
+void loop() {
+  // tomt under FreeRTOS
+}
