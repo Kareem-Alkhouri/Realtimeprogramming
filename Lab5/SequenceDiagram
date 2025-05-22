@@ -1,0 +1,16 @@
+@startuml SequenceDiagram
+
+actor User
+participant "IrTask" as IrTask
+participant "SensorTask" as SensorTask
+participant RemoteControl
+
+
+User -> RemoteControl: pressUp()
+activate RemoteControl
+RemoteControl -> RemoteControl: Up
+RemoteControl -> IrTask: SendCommand(Up)
+deactivate RemoteControl
+
+
+@enduml
