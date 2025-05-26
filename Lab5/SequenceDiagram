@@ -1,16 +1,36 @@
-@startuml SequenceDiagram
+@startuml Sequence Diagram
 
-actor User
-participant "IrTask" as IrTask
-participant "SensorTask" as SensorTask
-participant RemoteControl
+actor "Remote control"
+actor "Sonic sensor"
 
+participant motorSpeed
+participant irTask
+participant sonicSensor
 
-User -> RemoteControl: pressUp()
-activate RemoteControl
-RemoteControl -> RemoteControl: Up
-RemoteControl -> IrTask: SendCommand(Up)
-deactivate RemoteControl
+participant VANSTER_MOTOR_HASTIGHET
+participant HOGER_MOTOR_HASTIGHET
 
+participant VANSTER_STYR1
+participant VANSTER_STYR2
+participant HOGER_STYR1
+participant HOGER_STYR2
+
+"Remote control" -> irTask: Speed button
+irTask -> VANSTER_MOTOR_HASTIGHET: Sets motor speed
+irTask -> HOGER_MOTOR_HASTIGHET: Sets motor speed
+VANSTER_MOTOR_HASTIGHET -> motorSpeed: Writes speed to motor
+HOGER_MOTOR_HASTIGHET -> motorSpeed: Writes speed to motor
+
+"Remote control" -> irTask: Direction button
+irTask -> VANSTER_STYR1: Writes direction to motor
+irTask -> VANSTER_STYR2: Writes direction to motor
+irTask -> HOGER_STYR1: Writes direction to motor
+irTask -> HOGER_STYR2: Writes direction to motor
+
+"Sonic sensor" -> sonicSensor: Obstacle <20cm infront of car
+sonicSensor -> VANSTER_MOTOR_HASTIGHET: Sets motor speed to 0
+sonicSensor -> HOGER_MOTOR_HASTIGHET: Sets motor speed to 0
+VANSTER_MOTOR_HASTIGHET -> motorSpeed: Writes speed to motor
+HOGER_MOTOR_HASTIGHET -> motorSpeed: Writes speed to motor
 
 @enduml
